@@ -2,9 +2,7 @@
    API utility — all calls to the backend go through here
 ============================================================ */
 
-const API_BASE = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-  ? `http://localhost:${window.location.port || 5000}`
-  : '';   // same origin on Vercel
+const API_BASE = 'http://localhost:5000';   // same origin on Vercel
 
 /* ── Auth helpers ── */
 const Auth = {

@@ -151,7 +151,7 @@ function closeModal(id) {
 function eventCardHTML(ev) {
   const emoji = ['🎓','🚀','💡','🎤','🏆','🌟','💻','🎯'][ev.id % 8];
   return `
-    <div class="event-card animate-in" onclick="window.location.href='/frontend/pages/event.html?id=${ev.id}'">
+    <div class="event-card animate-in" onclick="window.location.href='event.html?id=${ev.id}'">
       <div class="event-card-image">${ev.image
         ? `<img src="${ev.image}" alt="${ev.title}" style="width:100%;height:100%;object-fit:cover">`
         : emoji}

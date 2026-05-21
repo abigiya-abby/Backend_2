@@ -1,12 +1,12 @@
-require('dotenv').config();
+require("dotenv").config();
 
-const express = require('express');
-const cors = require('cors');
-const helmet = require('helmet');
-const morgan = require('morgan');
-const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
-const { Pool } = require('pg');
+const express = require("express");
+const cors = require("cors");
+const helmet = require("helmet");
+const morgan = require("morgan");
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
+const { Pool } = require("pg");
 
 const app = express();
 
@@ -14,16 +14,18 @@ const app = express();
    MIDDLEWARE
 ========================================================= */
 
-app.use(cors({ origin: '*' }));
+app.use(cors({ origin: "*" }));
 app.use(express.json());
-app.use(helmet({
-  contentSecurityPolicy: false  // disabled so inline scripts in HTML pages work
-}));
-app.use(morgan('dev'));
+app.use(
+  helmet({
+    contentSecurityPolicy: false, // disabled so inline scripts in HTML pages work
+  }),
+);
+app.use(morgan("dev"));
 
 // Serve the frontend folder as static files
 // → http://localhost:5000/frontend/index.html
-app.use(express.static('.'));
+app.use(express.static("."));
 
 /* =========================================================
    DATABASE CONNECTION (Supabase / PostgreSQL)
@@ -31,7 +33,7 @@ app.use(express.static('.'));
 
 const pool = new Pool({
   connectionString: process.env.DATABASE_URL,
-  ssl: { rejectUnauthorized: false }
+  ssl: { rejectUnauthorized: false },
 });
 
 /* =========================================================
@@ -40,7 +42,6 @@ const pool = new Pool({
 
 async function setupDatabase() {
   try {
-
     // USERS TABLE
     await pool.query(`
       CREATE TABLE IF NOT EXISTS users (
@@ -115,10 +116,9 @@ async function setupDatabase() {
       )
     `);
 
-    console.log('✅ Database tables initialized successfully!');
-
+    console.log("✅ Database tables initialized successfully!");
   } catch (error) {
-    console.error('❌ Database setup failed:', error.message);
+    console.error(error.message);
   }
 }
 
@@ -129,22 +129,20 @@ setupDatabase();
 ========================================================= */
 
 function authenticateToken(req, res, next) {
+  const authHeader = req.headers["authorization"];
 
-  const authHeader = req.headers['authorization'];
-
-  const token = authHeader && authHeader.split(' ')[1];
+  const token = authHeader && authHeader.split(" ")[1];
 
   if (!token) {
     return res.status(401).json({
-      error: 'Access denied. No token provided.'
+      error: "Access denied. No token provided.",
     });
   }
 
   jwt.verify(token, process.env.JWT_SECRET, (err, user) => {
-
     if (err) {
       return res.status(403).json({
-        error: 'Invalid token.'
+        error: "Invalid token.",
       });
     }
 
@@ -159,10 +157,9 @@ function authenticateToken(req, res, next) {
 ========================================================= */
 
 function isAdmin(req, res, next) {
-
-  if (req.user.role !== 'admin') {
+  if (req.user.role !== "admin") {
     return res.status(403).json({
-      error: 'Admin access only.'
+      error: "Admin access only.",
     });
   }
 
@@ -174,23 +171,20 @@ function isAdmin(req, res, next) {
 ========================================================= */
 
 // REGISTER USER
-app.post('/api/auth/register', async (req, res) => {
-
+app.post("/api/auth/register", async (req, res) => {
   try {
-
     const { full_name, email, password, department } = req.body;
 
     if (!full_name || !email || !password) {
-      return res.status(400).json({ error: 'Missing required fields.' });
+      return res.status(400).json({ error: "Missing required fields." });
     }
 
-    const existing = await pool.query(
-      'SELECT id FROM users WHERE email = $1',
-      [email]
-    );
+    const existing = await pool.query("SELECT id FROM users WHERE email = $1", [
+      email,
+    ]);
 
     if (existing.rows.length > 0) {
-      return res.status(400).json({ error: 'Email already exists.' });
+      return res.status(400).json({ error: "Email already exists." });
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
@@ -198,47 +192,43 @@ app.post('/api/auth/register', async (req, res) => {
     const result = await pool.query(
       `INSERT INTO users (full_name, email, password, department)
        VALUES ($1, $2, $3, $4) RETURNING id`,
-      [full_name, email, hashedPassword, department]
+      [full_name, email, hashedPassword, department],
     );
 
     res.status(201).json({
       success: true,
-      message: 'User registered successfully.',
-      userId: result.rows[0].id
+      message: "User registered successfully.",
+      userId: result.rows[0].id,
     });
-
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
 });
 
 // LOGIN USER
-app.post('/api/auth/login', async (req, res) => {
-
+app.post("/api/auth/login", async (req, res) => {
   try {
-
     const { email, password } = req.body;
 
-    const result = await pool.query(
-      'SELECT * FROM users WHERE email = $1',
-      [email]
-    );
+    const result = await pool.query("SELECT * FROM users WHERE email = $1", [
+      email,
+    ]);
 
     if (result.rows.length === 0) {
-      return res.status(401).json({ error: 'Invalid email or password.' });
+      return res.status(401).json({ error: "Invalid email or password." });
     }
 
     const user = result.rows[0];
 
     const validPassword = await bcrypt.compare(password, user.password);
     if (!validPassword) {
-      return res.status(401).json({ error: 'Invalid email or password.' });
+      return res.status(401).json({ error: "Invalid email or password." });
     }
 
     const token = jwt.sign(
       { id: user.id, role: user.role },
       process.env.JWT_SECRET,
-      { expiresIn: '7d' }
+      { expiresIn: "7d" },
     );
 
     res.json({
@@ -248,10 +238,9 @@ app.post('/api/auth/login', async (req, res) => {
         id: user.id,
         full_name: user.full_name,
         email: user.email,
-        role: user.role
-      }
+        role: user.role,
+      },
     });
-
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -262,10 +251,8 @@ app.post('/api/auth/login', async (req, res) => {
 ========================================================= */
 
 // GET ALL EVENTS (supports ?search=, ?category_id=, ?club_id=, ?upcoming=true)
-app.get('/api/events', async (req, res) => {
-
+app.get("/api/events", async (req, res) => {
   try {
-
     const { search, category_id, club_id, upcoming } = req.query;
 
     let conditions = [];
@@ -273,7 +260,9 @@ app.get('/api/events', async (req, res) => {
     let i = 1;
 
     if (search) {
-      conditions.push(`(events.title ILIKE $${i} OR events.description ILIKE $${i+1} OR events.speaker ILIKE $${i+2})`);
+      conditions.push(
+        `(events.title ILIKE $${i} OR events.description ILIKE $${i + 1} OR events.speaker ILIKE $${i + 2})`,
+      );
       const like = `%${search}%`;
       params.push(like, like, like);
       i += 3;
@@ -291,133 +280,120 @@ app.get('/api/events', async (req, res) => {
       i++;
     }
 
-    if (upcoming === 'true') {
+    if (upcoming === "true") {
       conditions.push(`events.event_date >= NOW()`);
     }
 
-    const whereClause = conditions.length > 0
-      ? 'WHERE ' + conditions.join(' AND ')
-      : '';
+    const whereClause =
+      conditions.length > 0 ? "WHERE " + conditions.join(" AND ") : "";
 
-    const result = await pool.query(`
-      SELECT
-        events.*,
-        clubs.club_name,
-        categories.name AS category_name,
-        COUNT(registrations.id) AS registration_count
-      FROM events
-      LEFT JOIN clubs       ON events.club_id      = clubs.id
-      LEFT JOIN categories  ON events.category_id  = categories.id
-      LEFT JOIN registrations
-        ON events.id = registrations.event_id
-        AND registrations.registration_status = 'registered'
-      ${whereClause}
-      GROUP BY events.id, clubs.club_name, categories.name
-      ORDER BY events.event_date ASC
-    `, params);
-
-    res.json(result.rows);
-
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
-
-// GET SINGLE EVENT
-app.get('/api/events/:id', async (req, res) => {
-
-  try {
-
-    const { id } = req.params;
-
-    const result = await pool.query(`
-      SELECT
-        events.*,
-        clubs.club_name,
-        categories.name AS category_name,
-        COUNT(registrations.id) AS registration_count
-      FROM events
-      LEFT JOIN clubs       ON events.club_id     = clubs.id
-      LEFT JOIN categories  ON events.category_id = categories.id
-      LEFT JOIN registrations
-        ON events.id = registrations.event_id
-        AND registrations.registration_status = 'registered'
-      WHERE events.id = $1
-      GROUP BY events.id, clubs.club_name, categories.name
-    `, [id]);
+    const result = await pool.query(
+      `
+  SELECT
+    events.*,
+    clubs.club_name,
+    categories.name AS category_name,
+    COUNT(registrations.id)::int AS registration_count
+  FROM events
+  LEFT JOIN clubs ON events.club_id = clubs.id
+  LEFT JOIN categories ON events.category_id = categories.id
+  LEFT JOIN registrations
+    ON events.id = registrations.event_id
+    AND registrations.registration_status = 'registered'
+  WHERE events.id = $1
+  GROUP BY events.id, clubs.id, categories.id
+`,
+      [id],
+    );
 
     if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'Event not found.' });
+      return res.status(404).json({ error: "Event not found." });
     }
 
     res.json(result.rows[0]);
-
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
 });
 
 // CREATE EVENT (ADMIN ONLY)
-app.post(
-  '/api/events',
-  authenticateToken,
-  isAdmin,
-  async (req, res) => {
+app.post("/api/events", authenticateToken, isAdmin, async (req, res) => {
+  try {
+    const {
+      title,
+      description,
+      event_date,
+      venue,
+      speaker,
+      image,
+      capacity,
+      club_id,
+      category_id,
+    } = req.body;
 
-    try {
+    if (!title || !event_date) {
+      return res
+        .status(400)
+        .json({ error: "Title and event date are required." });
+    }
 
-      const {
-        title, description, event_date, venue,
-        speaker, image, capacity, club_id, category_id
-      } = req.body;
-
-      if (!title || !event_date) {
-        return res.status(400).json({ error: 'Title and event date are required.' });
-      }
-
-      const result = await pool.query(`
+    const result = await pool.query(
+      `
         INSERT INTO events
           (title, description, event_date, venue, speaker, image, capacity, club_id, category_id, created_by)
         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
         RETURNING id
-      `, [title, description, event_date, venue, speaker, image, capacity, club_id, category_id, req.user.id]);
+      `,
+      [
+        title,
+        description,
+        event_date,
+        venue,
+        speaker,
+        image,
+        capacity,
+        club_id,
+        category_id,
+        req.user.id,
+      ],
+    );
 
-      res.status(201).json({
-        success: true,
-        message: 'Event created successfully.',
-        eventId: result.rows[0].id
-      });
-
-    } catch (error) {
-      res.status(500).json({ error: error.message });
-    }
+    res.status(201).json({
+      success: true,
+      message: "Event created successfully.",
+      eventId: result.rows[0].id,
+    });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
   }
-);
+});
 
 // UPDATE EVENT (ADMIN ONLY)
-app.put(
-  '/api/events/:id',
-  authenticateToken,
-  isAdmin,
-  async (req, res) => {
+app.put("/api/events/:id", authenticateToken, isAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const {
+      title,
+      description,
+      event_date,
+      venue,
+      speaker,
+      image,
+      capacity,
+      club_id,
+      category_id,
+    } = req.body;
 
-    try {
+    const existing = await pool.query("SELECT id FROM events WHERE id = $1", [
+      id,
+    ]);
 
-      const { id } = req.params;
-      const {
-        title, description, event_date, venue,
-        speaker, image, capacity, club_id, category_id
-      } = req.body;
+    if (existing.rows.length === 0) {
+      return res.status(404).json({ error: "Event not found." });
+    }
 
-      const existing = await pool.query(
-        'SELECT id FROM events WHERE id = $1', [id]
-      );
-
-      if (existing.rows.length === 0) {
-        return res.status(404).json({ error: 'Event not found.' });
-      }
-
-      await pool.query(`
+    await pool.query(
+      `
         UPDATE events SET
           title       = COALESCE($1,  title),
           description = COALESCE($2,  description),
@@ -429,76 +405,78 @@ app.put(
           club_id     = COALESCE($8,  club_id),
           category_id = COALESCE($9,  category_id)
         WHERE id = $10
-      `, [title, description, event_date, venue, speaker, image, capacity, club_id, category_id, id]);
+      `,
+      [
+        title,
+        description,
+        event_date,
+        venue,
+        speaker,
+        image,
+        capacity,
+        club_id,
+        category_id,
+        id,
+      ],
+    );
 
-      res.json({ success: true, message: 'Event updated successfully.' });
-
-    } catch (error) {
-      res.status(500).json({ error: error.message });
-    }
+    res.json({ success: true, message: "Event updated successfully." });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
   }
-);
+});
 
 // DELETE EVENT
-app.delete(
-  '/api/events/:id',
-  authenticateToken,
-  isAdmin,
-  async (req, res) => {
-    try {
-      const { id } = req.params;
-      await pool.query('DELETE FROM events WHERE id = $1', [id]);
-      res.json({ success: true, message: 'Event deleted successfully.' });
-    } catch (error) {
-      res.status(500).json({ error: error.message });
-    }
+app.delete("/api/events/:id", authenticateToken, isAdmin, async (req, res) => {
+  try {
+    const { id } = req.params;
+    await pool.query("DELETE FROM events WHERE id = $1", [id]);
+    res.json({ success: true, message: "Event deleted successfully." });
+  } catch (error) {
+    res.status(500).json({ error: error.message });
   }
-);
+});
 
 /* =========================================================
    REGISTRATION ROUTES
 ========================================================= */
 
 // REGISTER FOR EVENT
-app.post(
-  '/api/registrations',
-  authenticateToken,
-  async (req, res) => {
-    try {
-      const { event_id } = req.body;
+app.post("/api/registrations", authenticateToken, async (req, res) => {
+  try {
+    const { event_id } = req.body;
 
-      if (!event_id) {
-        return res.status(400).json({ error: 'event_id is required.' });
-      }
-
-      const result = await pool.query(
-        `INSERT INTO registrations (user_id, event_id)
-         VALUES ($1, $2) RETURNING id`,
-        [req.user.id, event_id]
-      );
-
-      res.status(201).json({
-        success: true,
-        message: 'Registered successfully.',
-        registrationId: result.rows[0].id
-      });
-
-    } catch (error) {
-      res.status(400).json({ error: error.message });
+    if (!event_id) {
+      return res.status(400).json({ error: "event_id is required." });
     }
+
+    const result = await pool.query(
+      `INSERT INTO registrations (user_id, event_id)
+         VALUES ($1, $2) RETURNING id`,
+      [req.user.id, event_id],
+    );
+
+    res.status(201).json({
+      success: true,
+      message: "Registered successfully.",
+      registrationId: result.rows[0].id,
+    });
+  } catch (error) {
+    res.status(400).json({ error: error.message });
   }
-);
+});
 
 // GET EVENT ATTENDEES
 app.get(
-  '/api/events/:id/attendees',
+  "/api/events/:id/attendees",
   authenticateToken,
   isAdmin,
   async (req, res) => {
     try {
       const { id } = req.params;
 
-      const result = await pool.query(`
+      const result = await pool.query(
+        `
         SELECT
           registrations.id,
           users.full_name,
@@ -513,23 +491,22 @@ app.get(
         LEFT JOIN attendance ON attendance.registration_id = registrations.id
         WHERE registrations.event_id = $1
         ORDER BY registrations.registered_at ASC
-      `, [id]);
+      `,
+        [id],
+      );
 
       res.json(result.rows);
-
     } catch (error) {
       res.status(500).json({ error: error.message });
     }
-  }
+  },
 );
 
 // GET MY REGISTRATIONS (STUDENT)
-app.get(
-  '/api/registrations/my',
-  authenticateToken,
-  async (req, res) => {
-    try {
-      const result = await pool.query(`
+app.get("/api/registrations/my", authenticateToken, async (req, res) => {
+  try {
+    const result = await pool.query(
+      `
         SELECT
           registrations.id          AS registration_id,
           registrations.registration_status,
@@ -552,44 +529,48 @@ app.get(
         LEFT JOIN attendance  ON attendance.registration_id = registrations.id
         WHERE registrations.user_id = $1
         ORDER BY events.event_date ASC
-      `, [req.user.id]);
+      `,
+      [req.user.id],
+    );
 
-      res.json(result.rows);
-
-    } catch (error) {
-      res.status(500).json({ error: error.message });
-    }
+    res.json(result.rows);
+  } catch (error) {
+    res.status(500).json({ error: error.message });
   }
-);
+});
 
 // CANCEL REGISTRATION
 app.patch(
-  '/api/registrations/:id/cancel',
+  "/api/registrations/:id/cancel",
   authenticateToken,
   async (req, res) => {
     try {
       const { id } = req.params;
 
       const check = await pool.query(
-        'SELECT id FROM registrations WHERE id = $1 AND user_id = $2',
-        [id, req.user.id]
+        "SELECT id FROM registrations WHERE id = $1 AND user_id = $2",
+        [id, req.user.id],
       );
 
       if (check.rows.length === 0) {
-        return res.status(404).json({ error: 'Registration not found or not yours.' });
+        return res
+          .status(404)
+          .json({ error: "Registration not found or not yours." });
       }
 
       await pool.query(
         `UPDATE registrations SET registration_status = 'cancelled' WHERE id = $1`,
-        [id]
+        [id],
       );
 
-      res.json({ success: true, message: 'Registration cancelled successfully.' });
-
+      res.json({
+        success: true,
+        message: "Registration cancelled successfully.",
+      });
     } catch (error) {
       res.status(500).json({ error: error.message });
     }
-  }
+  },
 );
 
 /* =========================================================
@@ -598,7 +579,7 @@ app.patch(
 
 // CHECK IN ATTENDANCE
 app.post(
-  '/api/attendance/checkin',
+  "/api/attendance/checkin",
   authenticateToken,
   isAdmin,
   async (req, res) => {
@@ -610,21 +591,23 @@ app.post(
          VALUES ($1, true, NOW())
          ON CONFLICT (registration_id)
          DO UPDATE SET checked_in = true, checked_in_at = NOW()`,
-        [registration_id]
+        [registration_id],
       );
 
-      res.json({ success: true, message: 'Attendance checked in successfully.' });
-
+      res.json({
+        success: true,
+        message: "Attendance checked in successfully.",
+      });
     } catch (error) {
       res.status(500).json({ error: error.message });
     }
-  }
+  },
 );
 // USERS — GET ALL (ADMIN)
-app.get('/api/users', authenticateToken, isAdmin, async (req, res) => {
+app.get("/api/users", authenticateToken, isAdmin, async (req, res) => {
   try {
     const result = await pool.query(
-      'SELECT id, full_name, email, role, department, created_at FROM users ORDER BY created_at DESC'
+      "SELECT id, full_name, email, role, department, created_at FROM users ORDER BY created_at DESC",
     );
     res.json(result.rows);
   } catch (error) {
@@ -633,14 +616,14 @@ app.get('/api/users', authenticateToken, isAdmin, async (req, res) => {
 });
 
 // USERS — GET MY PROFILE
-app.get('/api/users/me', authenticateToken, async (req, res) => {
+app.get("/api/users/me", authenticateToken, async (req, res) => {
   try {
     const result = await pool.query(
-      'SELECT id, full_name, email, role, department, created_at FROM users WHERE id = $1',
-      [req.user.id]
+      "SELECT id, full_name, email, role, department, created_at FROM users WHERE id = $1",
+      [req.user.id],
     );
     if (result.rows.length === 0) {
-      return res.status(404).json({ error: 'User not found.' });
+      return res.status(404).json({ error: "User not found." });
     }
     res.json(result.rows[0]);
   } catch (error) {
@@ -649,7 +632,7 @@ app.get('/api/users/me', authenticateToken, async (req, res) => {
 });
 
 // USERS — UPDATE MY PROFILE
-app.put('/api/users/me', authenticateToken, async (req, res) => {
+app.put("/api/users/me", authenticateToken, async (req, res) => {
   try {
     const { full_name, department, password } = req.body;
 
@@ -658,26 +641,29 @@ app.put('/api/users/me', authenticateToken, async (req, res) => {
       hashedPassword = await bcrypt.hash(password, 10);
     }
 
-    await pool.query(`
+    await pool.query(
+      `
       UPDATE users SET
         full_name  = COALESCE($1, full_name),
         department = COALESCE($2, department),
         password   = COALESCE($3, password)
       WHERE id = $4
-    `, [full_name || null, department || null, hashedPassword, req.user.id]);
+    `,
+      [full_name || null, department || null, hashedPassword, req.user.id],
+    );
 
-    res.json({ success: true, message: 'Profile updated successfully.' });
+    res.json({ success: true, message: "Profile updated successfully." });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
 });
 
 // USERS — DELETE USER (ADMIN)
-app.delete('/api/users/:id', authenticateToken, isAdmin, async (req, res) => {
+app.delete("/api/users/:id", authenticateToken, isAdmin, async (req, res) => {
   try {
     const { id } = req.params;
-    await pool.query('DELETE FROM users WHERE id = $1', [id]);
-    res.json({ success: true, message: 'User deleted successfully.' });
+    await pool.query("DELETE FROM users WHERE id = $1", [id]);
+    res.json({ success: true, message: "User deleted successfully." });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -688,9 +674,11 @@ app.delete('/api/users/:id', authenticateToken, isAdmin, async (req, res) => {
 ========================================================= */
 
 // GET ALL CLUBS
-app.get('/api/clubs', async (req, res) => {
+app.get("/api/clubs", async (req, res) => {
   try {
-    const result = await pool.query('SELECT * FROM clubs ORDER BY club_name ASC');
+    const result = await pool.query(
+      "SELECT * FROM clubs ORDER BY club_name ASC",
+    );
     res.json(result.rows);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -698,23 +686,23 @@ app.get('/api/clubs', async (req, res) => {
 });
 
 // CREATE CLUB (ADMIN)
-app.post('/api/clubs', authenticateToken, isAdmin, async (req, res) => {
+app.post("/api/clubs", authenticateToken, isAdmin, async (req, res) => {
   try {
     const { club_name, description, logo } = req.body;
 
     if (!club_name) {
-      return res.status(400).json({ error: 'club_name is required.' });
+      return res.status(400).json({ error: "club_name is required." });
     }
 
     const result = await pool.query(
-      'INSERT INTO clubs (club_name, description, logo) VALUES ($1, $2, $3) RETURNING id',
-      [club_name, description, logo]
+      "INSERT INTO clubs (club_name, description, logo) VALUES ($1, $2, $3) RETURNING id",
+      [club_name, description, logo],
     );
 
     res.status(201).json({
       success: true,
-      message: 'Club created successfully.',
-      clubId: result.rows[0].id
+      message: "Club created successfully.",
+      clubId: result.rows[0].id,
     });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -722,31 +710,34 @@ app.post('/api/clubs', authenticateToken, isAdmin, async (req, res) => {
 });
 
 // UPDATE CLUB (ADMIN)
-app.put('/api/clubs/:id', authenticateToken, isAdmin, async (req, res) => {
+app.put("/api/clubs/:id", authenticateToken, isAdmin, async (req, res) => {
   try {
     const { id } = req.params;
     const { club_name, description, logo } = req.body;
 
-    await pool.query(`
+    await pool.query(
+      `
       UPDATE clubs SET
         club_name   = COALESCE($1, club_name),
         description = COALESCE($2, description),
         logo        = COALESCE($3, logo)
       WHERE id = $4
-    `, [club_name, description, logo, id]);
+    `,
+      [club_name, description, logo, id],
+    );
 
-    res.json({ success: true, message: 'Club updated successfully.' });
+    res.json({ success: true, message: "Club updated successfully." });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
 });
 
 // DELETE CLUB (ADMIN)
-app.delete('/api/clubs/:id', authenticateToken, isAdmin, async (req, res) => {
+app.delete("/api/clubs/:id", authenticateToken, isAdmin, async (req, res) => {
   try {
     const { id } = req.params;
-    await pool.query('DELETE FROM clubs WHERE id = $1', [id]);
-    res.json({ success: true, message: 'Club deleted successfully.' });
+    await pool.query("DELETE FROM clubs WHERE id = $1", [id]);
+    res.json({ success: true, message: "Club deleted successfully." });
   } catch (error) {
     res.status(500).json({ error: error.message });
   }
@@ -757,9 +748,11 @@ app.delete('/api/clubs/:id', authenticateToken, isAdmin, async (req, res) => {
 ========================================================= */
 
 // GET ALL CATEGORIES
-app.get('/api/categories', async (req, res) => {
+app.get("/api/categories", async (req, res) => {
   try {
-    const result = await pool.query('SELECT * FROM categories ORDER BY name ASC');
+    const result = await pool.query(
+      "SELECT * FROM categories ORDER BY name ASC",
+    );
     res.json(result.rows);
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -767,23 +760,23 @@ app.get('/api/categories', async (req, res) => {
 });
 
 // CREATE CATEGORY (ADMIN)
-app.post('/api/categories', authenticateToken, isAdmin, async (req, res) => {
+app.post("/api/categories", authenticateToken, isAdmin, async (req, res) => {
   try {
     const { name } = req.body;
 
     if (!name) {
-      return res.status(400).json({ error: 'name is required.' });
+      return res.status(400).json({ error: "name is required." });
     }
 
     const result = await pool.query(
-      'INSERT INTO categories (name) VALUES ($1) RETURNING id',
-      [name]
+      "INSERT INTO categories (name) VALUES ($1) RETURNING id",
+      [name],
     );
 
     res.status(201).json({
       success: true,
-      message: 'Category created successfully.',
-      categoryId: result.rows[0].id
+      message: "Category created successfully.",
+      categoryId: result.rows[0].id,
     });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -791,27 +784,46 @@ app.post('/api/categories', authenticateToken, isAdmin, async (req, res) => {
 });
 
 // DELETE CATEGORY (ADMIN)
-app.delete('/api/categories/:id', authenticateToken, isAdmin, async (req, res) => {
-  try {
-    const { id } = req.params;
-    await pool.query('DELETE FROM categories WHERE id = $1', [id]);
-    res.json({ success: true, message: 'Category deleted successfully.' });
-  } catch (error) {
-    res.status(500).json({ error: error.message });
-  }
-});
+app.delete(
+  "/api/categories/:id",
+  authenticateToken,
+  isAdmin,
+  async (req, res) => {
+    try {
+      const { id } = req.params;
+      await pool.query("DELETE FROM categories WHERE id = $1", [id]);
+      res.json({ success: true, message: "Category deleted successfully." });
+    } catch (error) {
+      res.status(500).json({ error: error.message });
+    }
+  },
+);
 
 /* =========================================================
    ANALYTICS ROUTES (ADMIN)
 ========================================================= */
 
 // DASHBOARD STATS
-app.get('/api/admin/stats', authenticateToken, isAdmin, async (req, res) => {
+app.get("/api/admin/stats", authenticateToken, isAdmin, async (req, res) => {
   try {
-    const { rows: [{ total_events }] }        = await pool.query('SELECT COUNT(*) AS total_events FROM events');
-    const { rows: [{ total_users }] }         = await pool.query(`SELECT COUNT(*) AS total_users FROM users WHERE role = 'student'`);
-    const { rows: [{ total_registrations }] } = await pool.query(`SELECT COUNT(*) AS total_registrations FROM registrations WHERE registration_status = 'registered'`);
-    const { rows: [{ total_checkins }] }      = await pool.query('SELECT COUNT(*) AS total_checkins FROM attendance WHERE checked_in = true');
+    const {
+      rows: [{ total_events }],
+    } = await pool.query("SELECT COUNT(*) AS total_events FROM events");
+    const {
+      rows: [{ total_users }],
+    } = await pool.query(
+      `SELECT COUNT(*) AS total_users FROM users WHERE role = 'student'`,
+    );
+    const {
+      rows: [{ total_registrations }],
+    } = await pool.query(
+      `SELECT COUNT(*) AS total_registrations FROM registrations WHERE registration_status = 'registered'`,
+    );
+    const {
+      rows: [{ total_checkins }],
+    } = await pool.query(
+      "SELECT COUNT(*) AS total_checkins FROM attendance WHERE checked_in = true",
+    );
 
     const { rows: top_events } = await pool.query(`
       SELECT
@@ -829,11 +841,11 @@ app.get('/api/admin/stats', authenticateToken, isAdmin, async (req, res) => {
     `);
 
     res.json({
-      total_events:        Number(total_events),
-      total_users:         Number(total_users),
+      total_events: Number(total_events),
+      total_users: Number(total_users),
       total_registrations: Number(total_registrations),
-      total_checkins:      Number(total_checkins),
-      top_events
+      total_checkins: Number(total_checkins),
+      top_events,
     });
   } catch (error) {
     res.status(500).json({ error: error.message });
@@ -845,7 +857,7 @@ app.get('/api/admin/stats', authenticateToken, isAdmin, async (req, res) => {
 ========================================================= */
 
 const PORT = process.env.PORT || 5000;
-
+console.log(process.env.DATABASE_URL);
 app.listen(PORT, () => {
   console.log(`🚀 Server running on http://localhost:${PORT}`);
 });
