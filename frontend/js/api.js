@@ -2,7 +2,7 @@
    API utility — all calls to the backend go through here
 ============================================================ */
 
-const API_BASE = 'https://aastu-events-backend.onrender.com/';   // same origin on Vercel
+const API_BASE = 'https://aastu-events-backend.onrender.com';   // same origin on Vercel
 
 /* ── Auth helpers ── */
 const Auth = {
