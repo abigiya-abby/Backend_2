@@ -24,7 +24,7 @@ app.use(
 app.use(morgan("dev"));
 
 // Serve the frontend folder as static files
-// → http://localhost:5000/frontend/index.html
+// → http://localhost:5000/index.html
 app.use(express.static("."));
 
 app.get("/", (req, res) => {
@@ -292,7 +292,7 @@ app.get("/api/events", async (req, res) => {
       conditions.length > 0 ? "WHERE " + conditions.join(" AND ") : "";
 
     const result = await pool.query(
-  `
+      `
   SELECT
     events.*,
     clubs.club_name,
@@ -310,10 +310,10 @@ app.get("/api/events", async (req, res) => {
   GROUP BY events.id, clubs.id, categories.id
   ORDER BY events.event_date ASC
   `,
-  params
-);
+      params,
+    );
 
-res.json(result.rows);
+    res.json(result.rows);
 
     if (result.rows.length === 0) {
       return res.status(404).json({ error: "Event not found." });
@@ -398,20 +398,19 @@ app.get("/api/events/:id", async (req, res) => {
       WHERE events.id = $1
       GROUP BY events.id, clubs.id, categories.id
       `,
-      [id]
+      [id],
     );
 
     if (result.rows.length === 0) {
       return res.status(404).json({
-        error: "Event not found."
+        error: "Event not found.",
       });
     }
 
     res.json(result.rows[0]);
-
   } catch (error) {
     res.status(500).json({
-      error: error.message
+      error: error.message,
     });
   }
 });

@@ -9,6 +9,7 @@ A full-stack university event management platform built for **She Codes AASTU**.
 ## Features
 
 **Students**
+
 - Browse and search all campus events
 - Filter by category, club, or upcoming date
 - Register for events in one click
@@ -16,6 +17,7 @@ A full-stack university event management platform built for **She Codes AASTU**.
 - Edit profile and change password
 
 **Admins**
+
 - Full event management — create, edit, delete
 - Manage clubs and categories
 - View all registered users
@@ -26,13 +28,13 @@ A full-stack university event management platform built for **She Codes AASTU**.
 
 ## Tech Stack
 
-| Layer | Technology |
-|-------|-----------|
-| Frontend | HTML, CSS, Vanilla JavaScript |
-| Backend | Node.js, Express.js |
+| Layer    | Technology                                      |
+| -------- | ----------------------------------------------- |
+| Frontend | HTML, CSS, Vanilla JavaScript                   |
+| Backend  | Node.js, Express.js                             |
 | Database | PostgreSQL via [Supabase](https://supabase.com) |
-| Auth | JWT (JSON Web Tokens) + bcrypt |
-| Hosting | [Vercel](https://vercel.com) |
+| Auth     | JWT (JSON Web Tokens) + bcrypt                  |
+| Hosting  | [Vercel](https://vercel.com)                    |
 
 ---
 
@@ -67,6 +69,7 @@ A full-stack university event management platform built for **She Codes AASTU**.
 ## Local Setup
 
 ### Prerequisites
+
 - [Node.js](https://nodejs.org) v18 or higher
 - A [Supabase](https://supabase.com) account (free tier works)
 
@@ -94,6 +97,7 @@ JWT_SECRET=a_long_random_secret_string
 ```
 
 Get your `DATABASE_URL` from:
+
 > Supabase Dashboard → Project Settings → Database → Connection string → URI
 
 ### 4. Start the development server
@@ -115,7 +119,7 @@ Creates: `admin@aastu.edu.et` / `admin123`
 ### 6. Open the app
 
 ```
-http://localhost:5000/frontend/index.html
+http://localhost:5000/index.html
 ```
 
 ---
@@ -134,76 +138,77 @@ http://localhost:5000/frontend/index.html
 ## API Reference
 
 All protected routes require:
+
 ```
 Authorization: Bearer <token>
 ```
 
 ### Auth
 
-| Method | Endpoint | Auth | Description |
-|--------|----------|------|-------------|
-| POST | `/api/auth/register` | No | Register a student |
-| POST | `/api/auth/login` | No | Login, returns token |
+| Method | Endpoint             | Auth | Description          |
+| ------ | -------------------- | ---- | -------------------- |
+| POST   | `/api/auth/register` | No   | Register a student   |
+| POST   | `/api/auth/login`    | No   | Login, returns token |
 
 ### Events
 
-| Method | Endpoint | Auth | Description |
-|--------|----------|------|-------------|
-| GET | `/api/events` | No | Get all events |
-| GET | `/api/events/:id` | No | Get single event |
-| POST | `/api/events` | Admin | Create event |
-| PUT | `/api/events/:id` | Admin | Update event |
-| DELETE | `/api/events/:id` | Admin | Delete event |
-| GET | `/api/events/:id/attendees` | Admin | List attendees |
+| Method | Endpoint                    | Auth  | Description      |
+| ------ | --------------------------- | ----- | ---------------- |
+| GET    | `/api/events`               | No    | Get all events   |
+| GET    | `/api/events/:id`           | No    | Get single event |
+| POST   | `/api/events`               | Admin | Create event     |
+| PUT    | `/api/events/:id`           | Admin | Update event     |
+| DELETE | `/api/events/:id`           | Admin | Delete event     |
+| GET    | `/api/events/:id/attendees` | Admin | List attendees   |
 
 **Query params for GET /api/events:**
 `?search=` `?category_id=` `?club_id=` `?upcoming=true`
 
 ### Registrations
 
-| Method | Endpoint | Auth | Description |
-|--------|----------|------|-------------|
-| POST | `/api/registrations` | Student | Register for event |
-| GET | `/api/registrations/my` | Student | My registrations |
-| PATCH | `/api/registrations/:id/cancel` | Student | Cancel registration |
+| Method | Endpoint                        | Auth    | Description         |
+| ------ | ------------------------------- | ------- | ------------------- |
+| POST   | `/api/registrations`            | Student | Register for event  |
+| GET    | `/api/registrations/my`         | Student | My registrations    |
+| PATCH  | `/api/registrations/:id/cancel` | Student | Cancel registration |
 
 ### Attendance
 
-| Method | Endpoint | Auth | Description |
-|--------|----------|------|-------------|
-| POST | `/api/attendance/checkin` | Admin | Check in attendee |
+| Method | Endpoint                  | Auth  | Description       |
+| ------ | ------------------------- | ----- | ----------------- |
+| POST   | `/api/attendance/checkin` | Admin | Check in attendee |
 
 ### Users
 
-| Method | Endpoint | Auth | Description |
-|--------|----------|------|-------------|
-| GET | `/api/users` | Admin | All users |
-| GET | `/api/users/me` | Student | My profile |
-| PUT | `/api/users/me` | Student | Update profile |
-| DELETE | `/api/users/:id` | Admin | Delete user |
+| Method | Endpoint         | Auth    | Description    |
+| ------ | ---------------- | ------- | -------------- |
+| GET    | `/api/users`     | Admin   | All users      |
+| GET    | `/api/users/me`  | Student | My profile     |
+| PUT    | `/api/users/me`  | Student | Update profile |
+| DELETE | `/api/users/:id` | Admin   | Delete user    |
 
 ### Clubs
 
-| Method | Endpoint | Auth | Description |
-|--------|----------|------|-------------|
-| GET | `/api/clubs` | No | All clubs |
-| POST | `/api/clubs` | Admin | Create club |
-| PUT | `/api/clubs/:id` | Admin | Update club |
+| Method | Endpoint         | Auth  | Description |
+| ------ | ---------------- | ----- | ----------- |
+| GET    | `/api/clubs`     | No    | All clubs   |
+| POST   | `/api/clubs`     | Admin | Create club |
+| PUT    | `/api/clubs/:id` | Admin | Update club |
 | DELETE | `/api/clubs/:id` | Admin | Delete club |
 
 ### Categories
 
-| Method | Endpoint | Auth | Description |
-|--------|----------|------|-------------|
-| GET | `/api/categories` | No | All categories |
-| POST | `/api/categories` | Admin | Create category |
+| Method | Endpoint              | Auth  | Description     |
+| ------ | --------------------- | ----- | --------------- |
+| GET    | `/api/categories`     | No    | All categories  |
+| POST   | `/api/categories`     | Admin | Create category |
 | DELETE | `/api/categories/:id` | Admin | Delete category |
 
 ### Admin Analytics
 
-| Method | Endpoint | Auth | Description |
-|--------|----------|------|-------------|
-| GET | `/api/admin/stats` | Admin | Dashboard stats |
+| Method | Endpoint           | Auth  | Description     |
+| ------ | ------------------ | ----- | --------------- |
+| GET    | `/api/admin/stats` | Admin | Dashboard stats |
 
 ---
 
@@ -239,4 +244,4 @@ This project is licensed under the MIT License — see [LICENSE.md](LICENSE.md) 
 
 ---
 
-*Built with ❤️ by She Codes AASTU — empowering women in tech.*
+_Built with ❤️ by She Codes AASTU — empowering women in tech._
