@@ -27,6 +27,10 @@ app.use(morgan("dev"));
 // → http://localhost:5000/frontend/index.html
 app.use(express.static("."));
 
+app.get("/", (req, res) => {
+  res.send("Event Hub Backend is running!");
+});
+
 /* =========================================================
    DATABASE CONNECTION (Supabase / PostgreSQL)
 ========================================================= */
