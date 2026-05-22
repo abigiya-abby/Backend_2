@@ -292,23 +292,28 @@ app.get("/api/events", async (req, res) => {
       conditions.length > 0 ? "WHERE " + conditions.join(" AND ") : "";
 
     const result = await pool.query(
-      `
+  `
   SELECT
     events.*,
     clubs.club_name,
     categories.name AS category_name,
     COUNT(registrations.id)::int AS registration_count
   FROM events
-  LEFT JOIN clubs ON events.club_id = clubs.id
-  LEFT JOIN categories ON events.category_id = categories.id
+  LEFT JOIN clubs
+    ON events.club_id = clubs.id
+  LEFT JOIN categories
+    ON events.category_id = categories.id
   LEFT JOIN registrations
     ON events.id = registrations.event_id
     AND registrations.registration_status = 'registered'
-  WHERE events.id = $1
+  ${whereClause}
   GROUP BY events.id, clubs.id, categories.id
-`,
-      [id],
-    );
+  ORDER BY events.event_date ASC
+  `,
+  params
+);
+
+res.json(result.rows);
 
     if (result.rows.length === 0) {
       return res.status(404).json({ error: "Event not found." });
@@ -369,6 +374,45 @@ app.post("/api/events", authenticateToken, isAdmin, async (req, res) => {
     });
   } catch (error) {
     res.status(500).json({ error: error.message });
+  }
+});
+app.get("/api/events/:id", async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const result = await pool.query(
+      `
+      SELECT
+        events.*,
+        clubs.club_name,
+        categories.name AS category_name,
+        COUNT(registrations.id)::int AS registration_count
+      FROM events
+      LEFT JOIN clubs
+        ON events.club_id = clubs.id
+      LEFT JOIN categories
+        ON events.category_id = categories.id
+      LEFT JOIN registrations
+        ON events.id = registrations.event_id
+        AND registrations.registration_status = 'registered'
+      WHERE events.id = $1
+      GROUP BY events.id, clubs.id, categories.id
+      `,
+      [id]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({
+        error: "Event not found."
+      });
+    }
+
+    res.json(result.rows[0]);
+
+  } catch (error) {
+    res.status(500).json({
+      error: error.message
+    });
   }
 });
 
