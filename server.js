@@ -855,9 +855,7 @@ app.get("/api/admin/stats", authenticateToken, isAdmin, async (req, res) => {
 /* =========================================================
    SERVER
 ========================================================= */
-
 const PORT = process.env.PORT || 5000;
-console.log(process.env.DATABASE_URL);
 app.listen(PORT, () => {
   console.log(`🚀 Server running on http://localhost:${PORT}`);
 });
